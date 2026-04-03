@@ -1,23 +1,125 @@
-name: CI
+# Name shown in GitHub Actions tab
+name: CI Pipeline
 
+# ─── WHEN DOES THIS RUN? ───────────────────────────────
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, 'feature/**']  # any push to these branches
   pull_request:
+    branches: [main, dev]               # any PR targeting these branches
 
+# ─── JOBS ──────────────────────────────────────────────
+# Jobs run in parallel by default
 jobs:
-  build:
+
+  # ── JOB 1: Check Client ──────────────────────────────
+  check-client:
+    name: ✅ Check Client (React)
+    runs-on: ubuntu-latest   # run on GitHub's Ubuntu servers (free)
+
+    steps:
+      # Step 1: Download your code onto the runner machine
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Install pnpm
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      # Step 3: Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'   # cache node_modules between runs (faster)
+
+      # Step 4: Install dependencies
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        # --frozen-lockfile = fail if pnpm-lock.yaml is outdated
+
+      # Step 5: TypeScript check (no compile, just check types)
+      - name: TypeScript check
+        run: pnpm --filter client exec tsc --noEmit
+
+      # Step 6: Build the app
+      - name: Build client
+        run: pnpm --filter client build
+
+  # ── JOB 2: Check Server ──────────────────────────────
+  check-server:
+    name: ✅ Check Server (Express)
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
         with:
-          version: 8
+          version: 9
 
-      - run: pnpm install
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
 
-      - run: pnpm --filter client build
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter server tsc --noEmit
+      - name: TypeScript check
+        run: pnpm --filter server exec tsc --noEmit
+
+      - name: Build server
+        run: pnpm --filter server build
+
+  # ── JOB 3: Check AI Service ──────────────────────────
+  check-ai-service:
+    name: ✅ Check AI Service
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript check
+        run: pnpm --filter ai-service exec tsc --noEmit
+
+      - name: Build AI service
+        run: pnpm --filter ai-service build
+
+  # ── JOB 4: Lint Check ────────────────────────────────
+  lint:
+    name: 🔍 Lint Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Run linter
+        run: pnpm --filter client lint

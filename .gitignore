@@ -1,6 +1,45 @@
-node_modules
+# ─── Dependencies ───────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Environment Variables (NEVER commit these!) ────
 .env
-dist
-build
+.env.local
+.env.development
+.env.production
+.env.test
+*.env
+
+# ─── Build Outputs ──────────────────────────────────
+dist/
+build/
+out/
+
+# ─── Prisma ─────────────────────────────────────────
+# (keep migrations, ignore generated client)
+
+# ─── Uploads (temp files) ────────────────────────────
+ai-service/uploads/*
+!ai-service/uploads/.gitkeep
+
+# ─── OS Files ───────────────────────────────────────
 .DS_Store
-pnpm-lock.yaml
+.DS_Store?
+._*
+Thumbs.db
+
+# ─── IDE Files ──────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# ─── Logs ───────────────────────────────────────────
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# ─── Testing ────────────────────────────────────────
+coverage/
+.nyc_output/

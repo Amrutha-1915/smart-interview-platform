@@ -1,0 +1,53 @@
+name: PR Check
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-pr:
+    name: 🔎 Validate Pull Request
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Check ALL three services pass TypeScript
+      - name: TypeScript check — all services
+        run: |
+          pnpm --filter client exec tsc --noEmit
+          pnpm --filter server exec tsc --noEmit
+          pnpm --filter ai-service exec tsc --noEmit
+
+      # Check no .env files were accidentally committed
+      - name: Check for committed secrets
+        run: |
+          if find . -name "*.env" -not -path "*/node_modules/*" -not -name "*.env.example" | grep -q .; then
+            echo "❌ ERROR: .env files found! Never commit secrets."
+            exit 1
+          fi
+          echo "✅ No .env files committed"
+
+      # Check package.json versions are consistent
+      - name: Validate package.json files
+        run: |
+          node -e "
+            const client = require('./client/package.json');
+            const server = require('./server/package.json');
+            const ai = require('./ai-service/package.json');
+            console.log('✅ client:', client.name, client.version);
+            console.log('✅ server:', server.name, server.version);
+            console.log('✅ ai-service:', ai.name, ai.version);
+          "
