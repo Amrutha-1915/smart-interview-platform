@@ -1,0 +1,121 @@
+datasource db{
+  provider="postgresql"
+  url     =env("DATABASE_URL")
+}
+generator client {
+  provider = "prisma-client-js"
+
+}
+
+// ─── USER ──────────────────────────────────────────────
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String?   // optional — null if using Google OAuth
+  avatar        String?
+  role          Role      @default(CANDIDATE)
+  isVerified    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  interviews    Interview[]
+  oauthAccounts OAuthAccount[]
+}
+
+// ─── OAUTH ACCOUNT ─────────────────────────────────────
+// Stores Google/LinkedIn login info per user
+model OAuthAccount {
+  id         String   @id @default(cuid())
+  provider   String   // "google" or "linkedin"
+  providerId String   // the ID from Google/LinkedIn
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+}
+
+// ─── INTERVIEW ─────────────────────────────────────────
+model Interview {
+  id          String          @id @default(cuid())
+  title       String
+  topic       String          // e.g. "React", "System Design", "DSA"
+  difficulty  Difficulty      @default(MEDIUM)
+  status      InterviewStatus @default(PENDING)
+  score       Float?          // null until completed
+  feedback    String?         // AI generated feedback
+  duration    Int?            // in minutes
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  // Relations
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  codeSubmissions CodeSubmission[]
+}
+
+// ─── QUESTION ──────────────────────────────────────────
+model Question {
+  id          String       @id @default(cuid())
+  content     String       // the actual question text
+  type        QuestionType
+  expectedAnswer String?   // for AI comparison
+  userAnswer  String?      // what the candidate said/typed
+  score       Float?
+  order       Int          // question number (1, 2, 3...)
+  createdAt   DateTime     @default(now())
+
+  // Relations
+  interviewId String
+  interview   Interview    @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+// ─── CODE SUBMISSION ───────────────────────────────────
+model CodeSubmission {
+  id          String   @id @default(cuid())
+  code        String   // the actual code written
+  language    String   // "javascript", "python", etc.
+  status      String   // "accepted", "wrong_answer", "runtime_error"
+  runtime     Int?     // milliseconds
+  memory      Int?     // kilobytes
+  testsPassed Int      @default(0)
+  testsTotal  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+// ─── ENUMS ─────────────────────────────────────────────
+// Enums = a fixed set of allowed values
+
+enum Role {
+  CANDIDATE
+  INTERVIEWER
+  ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum InterviewStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QuestionType {
+  CODING
+  VERBAL
+  SYSTEM_DESIGN
+  BEHAVIORAL
+}

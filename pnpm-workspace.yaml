@@ -1,0 +1,7 @@
+packages:
+  - 'client'
+  - 'server'
+  - 'ai-service'
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
